@@ -51,3 +51,6 @@ Thumbs.db
 # Misc
 .turbo
 .cache
+
+# Datos privados del grupo
+supabase/*.local.sql

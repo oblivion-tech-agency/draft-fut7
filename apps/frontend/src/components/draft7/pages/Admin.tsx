@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { Camera, Lock, LogOut, Search, Trash2, UserPlus, AlertCircle } from 'lucide-react';
+import Link from 'next/link';
+import { Camera, LogOut, Search, Trash2, Trophy, UserPlus, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Room } from '@/types/draft7';
 import { avatarKey, resizeImage } from '@/lib/draft7/avatars';
+import { adminFetch, PASSWORD_KEY } from '@/lib/draft7/adminSession';
+import { AdminLogin } from '@/components/draft7/AdminLogin';
 import { PlayerAvatar } from '@/components/draft7/sala/PlayerAvatar';
-
-const PASSWORD_KEY = 'draft7_admin_password';
 
 interface AvatarRow {
   name_key: string;
@@ -17,15 +17,8 @@ interface AvatarRow {
   updated_at: string;
 }
 
-async function api(password: string, init: RequestInit & { query?: string } = {}) {
-  const res = await fetch(`/api/draft7/avatars${init.query ?? ''}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error ?? `Error ${res.status}`);
-  return json;
-}
+const api = (password: string, init: RequestInit & { query?: string } = {}) =>
+  adminFetch(`/api/draft7/avatars${init.query ?? ''}`, password, init);
 
 const PhotoCard: React.FC<{
   name: string;
@@ -84,63 +77,6 @@ const PhotoCard: React.FC<{
           e.target.value = '';
         }}
       />
-    </div>
-  );
-};
-
-const Login: React.FC<{ onLogin: (password: string) => Promise<void> }> = ({ onLogin }) => {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <motion.form
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setLoading(true);
-          setError('');
-          try {
-            await onLogin(password);
-          } catch (err) {
-            setError((err as Error).message);
-          }
-          setLoading(false);
-        }}
-        className="w-full max-w-sm flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/5 p-6"
-      >
-        <div className="flex items-center gap-3">
-          <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
-            <Lock className="size-5" />
-          </div>
-          <div>
-            <h1 className="font-black text-xl">Admin</h1>
-            <p className="text-xs text-slate-400">Fotos de los jugadores</p>
-          </div>
-        </div>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Contraseña"
-          autoFocus
-          className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 outline-none focus:ring-2 focus:ring-primary"
-        />
-        {error && (
-          <p className="flex items-center gap-2 text-sm text-red-400">
-            <AlertCircle className="size-4 shrink-0" />
-            {error}
-          </p>
-        )}
-        <button
-          disabled={!password || loading}
-          className="h-12 rounded-xl bg-primary text-background-dark font-black disabled:opacity-40"
-        >
-          {loading ? 'Entrando…' : 'Entrar'}
-        </button>
-      </motion.form>
     </div>
   );
 };
@@ -240,7 +176,7 @@ export const Admin: React.FC = () => {
   if (!password) {
     return (
       <div className="bg-background-dark text-white min-h-full">
-        <Login onLogin={login} />
+        <AdminLogin subtitle="Fotos de los jugadores" onLogin={login} />
       </div>
     );
   }
@@ -258,13 +194,22 @@ export const Admin: React.FC = () => {
               Las fotos se asocian al nombre y aparecen en todas las salas.
             </p>
           </div>
-          <button
-            onClick={logout}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 text-sm hover:bg-white/5"
-          >
-            <LogOut className="size-4" />
-            Salir
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Link
+              href="/draft7/admin/premios"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/30 bg-primary/10 text-primary text-sm font-bold hover:bg-primary/20"
+            >
+              <Trophy className="size-4" />
+              Premios
+            </Link>
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 text-sm hover:bg-white/5"
+            >
+              <LogOut className="size-4" />
+              Salir
+            </button>
+          </div>
         </div>
 
         {error && (

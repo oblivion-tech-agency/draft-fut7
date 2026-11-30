@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin, isAdminPassword } from '@/lib/supabaseAdmin';
+import { guardAdmin as guard } from '@/lib/draft7/adminGuard';
 import { avatarKey } from '@/lib/draft7/avatarKey';
 
 export const dynamic = 'force-dynamic';
@@ -7,26 +7,6 @@ export const dynamic = 'force-dynamic';
 // ~300 KB de data URL alcanza de sobra para un JPEG de 256x256.
 const MAX_IMAGE_LENGTH = 300_000;
 const IMAGE_PREFIX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-
-type Guard = { error: NextResponse } | { db: NonNullable<ReturnType<typeof getSupabaseAdmin>> };
-
-async function guard(req: NextRequest): Promise<Guard> {
-  const db = getSupabaseAdmin();
-  if (!db || !process.env.ADMIN_PASSWORD) {
-    return {
-      error: NextResponse.json(
-        { error: 'Falta configurar ADMIN_PASSWORD y SUPABASE_SERVICE_ROLE_KEY en el servidor.' },
-        { status: 503 }
-      ),
-    };
-  }
-  if (!isAdminPassword(req.headers.get('x-admin-password'))) {
-    // Pequeña demora para desalentar la fuerza bruta.
-    await new Promise((r) => setTimeout(r, 800));
-    return { error: NextResponse.json({ error: 'Contraseña incorrecta.' }, { status: 401 }) };
-  }
-  return { db };
-}
 
 /** Lista todas las fotos (también sirve para validar el login del admin). */
 export async function GET(req: NextRequest) {
