@@ -29,6 +29,17 @@ export interface BallotData {
   nominees: Nominee[];
 }
 
+export const MAX_MESSAGE = 120;
+
+/** Mensaje anónimo que recibió el ganador de un premio. */
+export interface WinnerMessage {
+  id: string;
+  award_id: number;
+  member_name: string;
+  body: string;
+  hidden: boolean;
+}
+
 export interface PodiumRow {
   award_id: number;
   member_name: string;

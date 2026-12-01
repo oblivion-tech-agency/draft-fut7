@@ -51,15 +51,19 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(ballot);
 }
 
-/** Envía la boleta completa. Body: { ballot: { [awardId]: memberId } } */
+/** Envía la boleta completa. Body: { ballot: { [awardId]: memberId }, messages?: { [awardId]: string } } */
 export async function POST(req: NextRequest) {
   const db = getSupabaseAdmin();
   if (!db) return fail({ message: 'sin configurar' });
 
-  const body = (await req.json().catch(() => null)) as { ballot?: unknown } | null;
-  const { error } = await db.rpc('award_cast_ballot', {
+  const body = (await req.json().catch(() => null)) as {
+    ballot?: unknown;
+    messages?: unknown;
+  } | null;
+  const { error } = await db.rpc('award_cast_ballot_with_messages', {
     p_code: req.headers.get('x-vote-code') ?? '',
     p_ballot: body?.ballot ?? {},
+    p_messages: body?.messages ?? {},
   });
   if (error) return fail(error);
   return NextResponse.json({ ok: true });

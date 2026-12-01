@@ -1,10 +1,11 @@
-import { Award, PodiumRow } from '@/types/premios';
+import { Award, PodiumRow, WinnerMessage } from '@/types/premios';
 
 export interface Results {
   awards: Award[];
   podium: PodiumRow[];
   /** Cantidad de personas que votaron. Cada una vota una vez en cada premio. */
   voters: number;
+  messages: WinnerMessage[];
 }
 
 /** Terna de un premio en orden alfabético, para no anticipar al ganador. */

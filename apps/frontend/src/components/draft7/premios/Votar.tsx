@@ -6,11 +6,37 @@ import { AlertCircle, ArrowLeft, Check, Lock, Pencil, ShieldCheck, Trophy } from
 import { avatarFor, useAvatars } from '@/lib/draft7/avatars';
 import { PlayerAvatar } from '@/components/draft7/sala/PlayerAvatar';
 import { cn } from '@/lib/utils';
-import { BallotData } from '@/types/premios';
+import { BallotData, MAX_MESSAGE } from '@/types/premios';
 
 type Picks = Record<string, string>;
 
 const draftKey = (code: string) => `draft7_premios_${code}`;
+const messagesKey = (code: string) => `draft7_premios_mensajes_${code}`;
+
+const readDraft = (key: string): Picks => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}') ?? {};
+  } catch {
+    return {}; // sin storage o borrador roto
+  }
+};
+
+const saveDraft = (key: string, value: Picks) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // sin storage: el borrador se pierde al recargar
+  }
+};
+
+const clearDrafts = (code: string) => {
+  try {
+    localStorage.removeItem(draftKey(code));
+    localStorage.removeItem(messagesKey(code));
+  } catch {
+    // sin storage
+  }
+};
 
 async function voteApi(code: string, init: RequestInit = {}) {
   const res = await fetch('/api/draft7/premios/voto', {
@@ -68,6 +94,7 @@ export const Votar: React.FC = () => {
 const Ballot: React.FC<{ code: string }> = ({ code }) => {
   const [data, setData] = useState<BallotData | null>(null);
   const [picks, setPicks] = useState<Picks>({});
+  const [messages, setMessages] = useState<Record<string, string>>({});
   // -1: bienvenida, 0..n-1: premios, n: revisión
   const [step, setStep] = useState(-1);
   const [reviewing, setReviewing] = useState(false);
@@ -79,13 +106,8 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
     setError('');
     try {
       const ballot: BallotData = await voteApi(code);
-      let saved: Picks = {};
-      try {
-        if (ballot.voted) localStorage.removeItem(draftKey(code));
-        else saved = JSON.parse(localStorage.getItem(draftKey(code)) ?? '{}') ?? {};
-      } catch {
-        // sin storage o borrador roto
-      }
+      if (ballot.voted) clearDrafts(code);
+      const saved = readDraft(draftKey(code));
       // Descarta del borrador premios o personas que ya no existen.
       const valid: Picks = {};
       for (const award of ballot.awards) {
@@ -94,6 +116,7 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
         }
       }
       setPicks(valid);
+      setMessages(readDraft(messagesKey(code)));
       setData(ballot);
     } catch (err) {
       setError((err as Error).message);
@@ -155,11 +178,16 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
   const pick = (awardId: number, nomineeId: string) => {
     const next = { ...picks, [awardId]: nomineeId };
     setPicks(next);
-    try {
-      localStorage.setItem(draftKey(code), JSON.stringify(next));
-    } catch {
-      // sin storage: el borrador se pierde al recargar
-    }
+    saveDraft(draftKey(code), next);
+  };
+
+  const write = (awardId: number, body: string) => {
+    const next = { ...messages, [awardId]: body };
+    setMessages(next);
+    saveDraft(messagesKey(code), next);
+  };
+
+  const advance = () => {
     if (reviewing) goReview();
     else if (step + 1 >= awards.length) goReview();
     else setStep(step + 1);
@@ -167,14 +195,16 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
 
   const submit = async () => {
     setSending(true);
+    const texts = Object.fromEntries(
+      awards.map((a) => [a.id, (messages[a.id] ?? '').trim()]).filter(([, body]) => body)
+    );
     setError('');
     try {
-      await voteApi(code, { method: 'POST', body: JSON.stringify({ ballot: picks }) });
-      try {
-        localStorage.removeItem(draftKey(code));
-      } catch {
-        // sin storage
-      }
+      await voteApi(code, {
+        method: 'POST',
+        body: JSON.stringify({ ballot: picks, messages: texts }),
+      });
+      clearDrafts(code);
       setData({ ...data, voted: true });
     } catch (err) {
       setError((err as Error).message);
@@ -187,7 +217,8 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
     return (
       <Notice icon={<Trophy className="size-8" />} title={`Hola, ${data.voter}`}>
         <p>
-          Son {awards.length} premios. Elegí uno del grupo para cada uno y al final enviás todo.
+          Son {awards.length} premios. Elegí uno del grupo para cada uno y, si querés, dejale una
+          cargada. Al final enviás todo.
         </p>
         <p className="mt-4 flex items-start gap-3 text-left text-sm rounded-2xl border border-white/10 bg-white/5 p-4">
           <ShieldCheck className="size-5 shrink-0 text-primary" />
@@ -230,6 +261,11 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
                   <span className="block font-bold truncate">
                     {nameOf(picks[a.id]) || 'Falta elegir'}
                   </span>
+                  {messages[a.id]?.trim() && (
+                    <span className="block text-sm italic text-slate-300 break-words">
+                      “{messages[a.id].trim()}”
+                    </span>
+                  )}
                 </span>
                 <Pencil className="size-4 text-slate-500" />
               </button>
@@ -317,6 +353,42 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
           </div>
         </motion.div>
       </AnimatePresence>
+      {picks[award.id] && (
+        <div className="sticky bottom-0 -mx-4 px-4 py-4 flex flex-col gap-2 bg-background-dark/95 backdrop-blur border-t border-white/10">
+          <label htmlFor="mensaje" className="text-sm font-bold">
+            ¿Le dejás un mensaje a {nameOf(picks[award.id])}?{' '}
+            <span className="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input
+            id="mensaje"
+            value={messages[award.id] ?? ''}
+            onChange={(e) => write(award.id, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) advance();
+            }}
+            maxLength={MAX_MESSAGE}
+            autoComplete="off"
+            enterKeyHint="next"
+            placeholder="Alguna cargada…"
+            className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-primary"
+          />
+          <p className="flex justify-between gap-3 text-xs text-slate-400">
+            <span>
+              Si gana, se lee en el asado. Tu nombre no se guarda, pero por cómo escribís te pueden
+              sacar la ficha 👀
+            </span>
+            <span className="tabular-nums">
+              {(messages[award.id] ?? '').length}/{MAX_MESSAGE}
+            </span>
+          </p>
+          <button
+            onClick={advance}
+            className="w-full h-12 rounded-xl bg-primary text-background-dark text-lg font-black"
+          >
+            {reviewing || step + 1 >= awards.length ? 'Listo' : 'Siguiente'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
