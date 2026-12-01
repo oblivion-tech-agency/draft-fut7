@@ -14,6 +14,7 @@ const MESSAGES: Record<string, [status: number, message: string]> = {
   already_voted: [409, 'Con este link ya se votó.'],
   bad_ballot: [400, 'Los premios o los integrantes cambiaron. Recargá la página y revisá tu voto.'],
   self_vote: [400, 'No te podés votar a vos mismo.'],
+  bad_message: [400, 'Algún mensaje es demasiado largo. Revisalo y probá de nuevo.'],
   not_ready: [409, 'Para abrir hacen falta al menos un premio y tres integrantes.'],
   has_votes: [409, 'Ya hay votos: no se puede volver a preparación sin reiniciar.'],
   few_votes: [409, 'Hacen falta al menos 3 votos para cerrar y mantener el anonimato.'],

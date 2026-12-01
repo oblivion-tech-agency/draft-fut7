@@ -17,7 +17,7 @@ import { avatarFor, avatarKey, resizeImage, useAvatars } from '@/lib/draft7/avat
 import { adminFetch, useAdminPassword } from '@/lib/draft7/adminSession';
 import { AdminLogin } from '@/components/draft7/AdminLogin';
 import { PlayerAvatar } from '@/components/draft7/sala/PlayerAvatar';
-import { Award, AwardMember, AwardStatus } from '@/types/premios';
+import { Award, AwardMember, AwardStatus, WinnerMessage } from '@/types/premios';
 
 const ENDPOINT = '/api/draft7/premios/admin';
 
@@ -110,6 +110,9 @@ export const AdminPremios: React.FC = () => {
           run={run}
           onRefresh={() => load(password).catch((err) => setError((err as Error).message))}
         />
+        {data.status === 'closed' && (
+          <Messages awards={data.awards} password={password} onError={setError} />
+        )}
         <Members
           members={data.members}
           status={data.status}
@@ -227,6 +230,72 @@ const StatusCard: React.FC<{
           </button>
         </div>
       )}
+    </section>
+  );
+};
+
+/** Revisión opcional: no se carga nada hasta que se pide, para no spoilear. */
+const Messages: React.FC<{
+  awards: Award[];
+  password: string;
+  onError: (message: string) => void;
+}> = ({ awards, password, onError }) => {
+  const [messages, setMessages] = useState<WinnerMessage[] | null>(null);
+
+  const open = async () => {
+    try {
+      setMessages((await adminFetch('/api/draft7/premios/resultados', password)).messages);
+    } catch (err) {
+      onError((err as Error).message);
+    }
+  };
+
+  const toggle = async (m: WinnerMessage) => {
+    try {
+      await adminFetch(ENDPOINT, password, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'hideMessage', id: m.id, hidden: !m.hidden }),
+      });
+      setMessages(
+        (prev) => prev?.map((x) => (x.id === m.id ? { ...x, hidden: !m.hidden } : x)) ?? null
+      );
+    } catch (err) {
+      onError((err as Error).message);
+    }
+  };
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-black text-lg">Mensajes a los ganadores</h2>
+          <p className="text-sm text-slate-400">
+            Podés ocultar alguno antes de la ceremonia. Ojo: muestra quién ganó.
+          </p>
+        </div>
+        <button onClick={messages ? () => setMessages(null) : open} className={secondary}>
+          {messages ? 'Cerrar' : 'Ver mensajes (con spoilers)'}
+        </button>
+      </div>
+      {messages?.length === 0 && <p className="text-slate-500 italic">No hay mensajes.</p>}
+      <ul className="flex flex-col gap-2">
+        {messages?.map((m) => (
+          <li
+            key={m.id}
+            className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5"
+          >
+            <span className={`flex-1 min-w-0 ${m.hidden ? 'opacity-40 line-through' : ''}`}>
+              <span className="block text-xs text-slate-400">
+                {awards.find((a) => a.id === m.award_id)?.title} · {m.member_name}
+              </span>
+              <span className="block break-words">“{m.body}”</span>
+            </span>
+            <button onClick={() => toggle(m)} className={secondary}>
+              {m.hidden ? 'Mostrar' : 'Ocultar'}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 };

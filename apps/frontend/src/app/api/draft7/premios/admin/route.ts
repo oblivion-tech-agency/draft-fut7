@@ -111,6 +111,12 @@ export async function POST(req: NextRequest) {
     case 'deleteAward':
       ({ error } = await db.from('awards').delete().eq('id', Number(body.id)));
       break;
+    case 'hideMessage':
+      ({ error } = await db
+        .from('award_messages')
+        .update({ hidden: body.hidden === true })
+        .eq('id', String(body.id)));
+      break;
     case 'setStatus':
       ({ error } = await db.rpc('award_set_status', { p_status: String(body.status) }));
       break;
