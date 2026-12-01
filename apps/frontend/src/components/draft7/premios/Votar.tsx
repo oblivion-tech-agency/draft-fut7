@@ -374,8 +374,8 @@ const Ballot: React.FC<{ code: string }> = ({ code }) => {
           />
           <p className="flex justify-between gap-3 text-xs text-slate-400">
             <span>
-              Si gana, se lee en el asado. Tu nombre no se guarda, pero por cómo escribís te pueden
-              sacar la ficha 👀
+              Si gana, se sortea un mensaje para leer en el asado. Tu nombre no se guarda, pero por
+              cómo escribís te pueden sacar la ficha 👀
             </span>
             <span className="tabular-nums">
               {(messages[award.id] ?? '').length}/{MAX_MESSAGE}
