@@ -6,7 +6,7 @@ import { Trophy } from 'lucide-react';
 
 export const Header: React.FC = () => {
   return (
-    <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-primary/10 px-6 md:px-20 py-4 bg-background-light/40 dark:bg-background-dark/40 backdrop-blur-md sticky top-0 z-50">
+    <header className="print:hidden flex items-center justify-between whitespace-nowrap border-b border-solid border-primary/10 px-6 md:px-20 py-4 bg-background-light/40 dark:bg-background-dark/40 backdrop-blur-md sticky top-0 z-50">
       <Link href="/draft7" className="flex items-center gap-3">
         <div className="size-8 bg-primary rounded-lg flex items-center justify-center text-background-dark">
           <Trophy className="size-5 font-bold" />
@@ -49,7 +49,7 @@ export const Header: React.FC = () => {
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="border-t border-primary/5 py-10 px-6 md:px-20 text-center md:text-left bg-background-light/50 dark:bg-background-dark/50 backdrop-blur-sm">
+    <footer className="print:hidden border-t border-primary/5 py-10 px-6 md:px-20 text-center md:text-left bg-background-light/50 dark:bg-background-dark/50 backdrop-blur-sm">
       <div className="container mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
         <div className="flex items-center gap-2">
           <Trophy className="size-5 text-primary" />

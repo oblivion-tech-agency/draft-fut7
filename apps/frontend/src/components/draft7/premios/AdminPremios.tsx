@@ -181,9 +181,14 @@ const StatusCard: React.FC<{
             </button>
           )}
           {status === 'closed' && (
-            <Link href="/draft7/premios/ceremonia" className={primary}>
-              Iniciar ceremonia
-            </Link>
+            <>
+              <Link href="/draft7/premios/sobres" className={secondary}>
+                Imprimir sobres
+              </Link>
+              <Link href="/draft7/premios/ceremonia" className={primary}>
+                Iniciar ceremonia
+              </Link>
+            </>
           )}
           {(voted > 0 || status === 'closed') && (
             <button className={secondary} disabled={busy} onClick={() => setConfirm('reset')}>
