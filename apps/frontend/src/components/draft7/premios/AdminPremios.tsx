@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { avatarFor, avatarKey, resizeImage, useAvatars } from '@/lib/draft7/avatars';
 import { adminFetch, useAdminPassword } from '@/lib/draft7/adminSession';
+import { drawnMessage } from '@/lib/draft7/podio';
 import { AdminLogin } from '@/components/draft7/AdminLogin';
 import { PlayerAvatar } from '@/components/draft7/sala/PlayerAvatar';
 import { Award, AwardMember, AwardStatus, WinnerMessage } from '@/types/premios';
@@ -204,7 +205,7 @@ const StatusCard: React.FC<{
         <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4 flex flex-wrap items-center gap-3">
           <p className="flex-1 min-w-[220px] text-sm">
             {confirm === 'open' &&
-              'Al abrir ya no se pueden cambiar premios ni integrantes. ¿Está todo listo?'}
+              'Al abrir ya no se pueden cambiar premios ni quitar integrantes. ¿Está todo listo?'}
             {confirm === 'closed' &&
               `${voted < total ? `Faltan votar ${total - voted}. ` : ''}Una vez cerrada no se puede reabrir.`}
             {confirm === 'reset' &&
@@ -270,7 +271,8 @@ const Messages: React.FC<{
         <div>
           <h2 className="font-black text-lg">Mensajes a los ganadores</h2>
           <p className="text-sm text-slate-400">
-            Podés ocultar alguno antes de la ceremonia. Ojo: muestra quién ganó.
+            Se lee uno por premio, al azar. Si ocultás el sorteado, se elige otro. Ojo: muestra
+            quién ganó.
           </p>
         </div>
         <button onClick={messages ? () => setMessages(null) : open} className={secondary}>
@@ -287,6 +289,9 @@ const Messages: React.FC<{
             <span className={`flex-1 min-w-0 ${m.hidden ? 'opacity-40 line-through' : ''}`}>
               <span className="block text-xs text-slate-400">
                 {awards.find((a) => a.id === m.award_id)?.title} · {m.member_name}
+                {drawnMessage(messages, m.award_id)?.id === m.id && (
+                  <span className="ml-2 font-bold text-primary">Se lee este</span>
+                )}
               </span>
               <span className="block break-words">“{m.body}”</span>
             </span>
@@ -309,6 +314,7 @@ const Members: React.FC<{
   onError: (message: string) => void;
 }> = ({ members, status, busy, run, password, onError }) => {
   const [list, setList] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState('');
   const [uploads, setUploads] = useState<Record<string, string>>({});
   const avatars = { ...useAvatars(members.map((m) => m.name)), ...uploads };
@@ -341,25 +347,37 @@ const Members: React.FC<{
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-black text-lg">Integrantes ({members.length})</h2>
-      {status === 'setup' && (
+      {status !== 'closed' && (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            // Con la votación abierta no se puede quitar a nadie: se pide revisar antes.
+            if (status === 'open' && !confirming) return setConfirming(true);
+            setConfirming(false);
             if (await run({ action: 'addMembers', names: list.split(/[\n,]/) })) setList('');
           }}
           className="flex flex-col sm:flex-row gap-2"
         >
           <textarea
             value={list}
-            onChange={(e) => setList(e.target.value)}
+            onChange={(e) => {
+              setList(e.target.value);
+              setConfirming(false);
+            }}
             rows={3}
             placeholder="Un nombre por línea, igual que en las salas"
             className={`${input} flex-1`}
           />
           <button disabled={busy || !list.trim()} className={primary}>
-            Agregar
+            {confirming ? 'Confirmar' : 'Agregar'}
           </button>
         </form>
+      )}
+      {status === 'open' && confirming && (
+        <p role="status" className="text-sm text-amber-300">
+          Revisá los nombres: con la votación abierta no se pueden quitar. Van a aparecer para
+          quienes todavía no votaron.
+        </p>
       )}
       <input
         ref={fileRef}

@@ -54,9 +54,13 @@ export async function POST(req: NextRequest) {
   if (configError) return fail(configError);
 
   // Con la votación abierta, tocar premios o sacar gente rompería boletas a medio llenar.
-  const SETUP_ONLY = ['saveAward', 'deleteAward', 'addMembers', 'deleteMember'];
+  // Sumar gente no: las boletas empezadas siguen siendo válidas.
+  const SETUP_ONLY = ['saveAward', 'deleteAward', 'deleteMember'];
   if (SETUP_ONLY.includes(String(body.action)) && config.status !== 'setup') {
     return bad('Esto solo se puede cambiar antes de abrir la votación.', 409);
+  }
+  if (body.action === 'addMembers' && config.status === 'closed') {
+    return bad('La votación ya cerró.', 409);
   }
 
   let error: { message: string; code?: string } | null = null;

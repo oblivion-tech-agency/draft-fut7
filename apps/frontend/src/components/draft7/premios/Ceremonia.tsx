@@ -5,15 +5,16 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import { avatarFor, useAvatars } from '@/lib/draft7/avatars';
 import { adminFetch, useAdminPassword } from '@/lib/draft7/adminSession';
-import { nominees, percent, Results } from '@/lib/draft7/podio';
+import { drawnMessage, nominees, percent, Results } from '@/lib/draft7/podio';
 import { AdminLogin } from '@/components/draft7/AdminLogin';
 import { PlayerAvatar } from '@/components/draft7/sala/PlayerAvatar';
 import { cn } from '@/lib/utils';
 
-// Pasos de cada premio: presentación, terna, ganador y después un mensaje por paso.
+// Pasos de cada premio: presentación, terna, ganador y, si hay, un mensaje sorteado.
 const TITLE = 0;
 const NOMINEES = 1;
 const WINNER = 2;
+const MESSAGE = 3;
 
 export const Ceremonia: React.FC = () => {
   const [results, setResults] = useState<Results | null>(null);
@@ -29,11 +30,13 @@ export const Ceremonia: React.FC = () => {
   const total = results?.awards.length ?? 0;
   const award = results?.awards[index];
   const isLast = index >= total - 1;
-  const messagesOf = (i: number) =>
-    results?.messages.filter((m) => !m.hidden && m.award_id === results.awards[i]?.id) ?? [];
-  const messages = messagesOf(index);
-  const lastStep = WINNER + messages.length;
-  const prevLastStep = WINNER + messagesOf(index - 1).length;
+  const messageOf = (i: number) => {
+    const id = results?.awards[i]?.id;
+    return results && id !== undefined ? drawnMessage(results.messages, id) : undefined;
+  };
+  const message = messageOf(index);
+  const lastStep = message ? MESSAGE : WINNER;
+  const prevLastStep = messageOf(index - 1) ? MESSAGE : WINNER;
   const isEnd = isLast && step === lastStep;
 
   const next = useCallback(() => {
@@ -81,16 +84,14 @@ export const Ceremonia: React.FC = () => {
   }
 
   const rows = nominees(results, award.id);
-  const read = messages.slice(0, Math.max(0, step - WINNER));
   const tie = rows.filter((r) => r.place === 1).length > 1;
-  const pending = lastStep - step;
   const nextLabel =
     step === TITLE
       ? 'Mostrar la terna'
       : step === NOMINEES
         ? 'Revelar ganador'
-        : pending > 0
-          ? `Leer mensaje (${pending})`
+        : step < lastStep
+          ? 'Leer mensaje'
           : 'Siguiente premio';
 
   return (
@@ -172,23 +173,19 @@ export const Ceremonia: React.FC = () => {
             })}
         </div>
 
-        {read.length > 0 && (
-          <div className="w-full max-w-3xl flex flex-col items-center gap-3">
-            {read.map((m, i) => (
-              <motion.p
-                key={m.id}
-                ref={(el) => {
-                  if (i === read.length - 1) el?.scrollIntoView({ block: 'center' });
-                }}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: i === read.length - 1 ? 1 : 0.5, scale: 1 }}
-                className="rounded-3xl bg-white text-slate-900 px-6 py-4 text-center text-xl md:text-3xl font-bold break-words max-w-full"
-              >
-                {tie && <span className="block text-sm text-slate-500">Para {m.member_name}</span>}“
-                {m.body}”
-              </motion.p>
-            ))}
-          </div>
+        {step === MESSAGE && message && (
+          <motion.p
+            key={message.id}
+            ref={(el) => el?.scrollIntoView({ block: 'center' })}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rounded-3xl bg-white text-slate-900 px-6 py-4 text-center text-xl md:text-3xl font-bold break-words max-w-3xl"
+          >
+            {tie && (
+              <span className="block text-sm text-slate-500">Para {message.member_name}</span>
+            )}
+            “{message.body}”
+          </motion.p>
         )}
 
         <div className="sticky bottom-4 flex gap-3">
