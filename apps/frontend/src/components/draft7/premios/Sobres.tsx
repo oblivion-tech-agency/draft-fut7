@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { EyeOff, Printer } from 'lucide-react';
 import { adminFetch, useAdminPassword } from '@/lib/draft7/adminSession';
-import { nominees, percent, Results } from '@/lib/draft7/podio';
+import { drawnMessage, nominees, percent, Results } from '@/lib/draft7/podio';
 import { AdminLogin } from '@/components/draft7/AdminLogin';
 
 /** Tarjetas para los sobres: el contenido solo aparece al imprimir. */
@@ -39,8 +39,8 @@ export const Sobres: React.FC = () => {
           </div>
           <h1 className="text-3xl font-black italic">Sobres</h1>
           <p className="text-slate-300">
-            {awards.length} tarjetas con la terna, el ganador y los porcentajes, más las etiquetas
-            para pegar afuera. Son dos tarjetas por hoja A4, para cortar al medio.
+            {awards.length} tarjetas con la terna, el ganador, los porcentajes y el mensaje elegido,
+            más las etiquetas para pegar afuera. Son dos tarjetas por hoja A4, para cortar al medio.
           </p>
           <p className="flex items-start gap-3 text-left text-sm rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
             <EyeOff className="size-5 shrink-0" />
@@ -63,6 +63,7 @@ export const Sobres: React.FC = () => {
         {awards.map((a) => {
           const rows = nominees(results, a.id);
           const winners = rows.filter((r) => r.place === 1);
+          const message = drawnMessage(results.messages, a.id);
           return (
             <section
               key={a.id}
@@ -98,6 +99,14 @@ export const Sobres: React.FC = () => {
                   .map((r) => `${r.member_name} ${percent(results, r)}`)
                   .join(' · ')}
               </p>
+              {message && (
+                <p className="max-w-[150mm] border-t border-dashed border-gray-400 pt-3 text-lg italic">
+                  <span className="block text-xs not-italic uppercase tracking-widest">
+                    Mensaje anónimo{winners.length > 1 && ` para ${message.member_name}`}
+                  </span>
+                  “{message.body}”
+                </p>
+              )}
             </section>
           );
         })}
