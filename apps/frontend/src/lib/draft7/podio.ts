@@ -20,14 +20,20 @@ export function percent(results: Results, row: PodiumRow): string {
 }
 
 /**
- * El mensaje que se lee en un premio: uno solo, al azar entre los no ocultos.
- * Los id son aleatorios, así que el menor es un sorteo que no cambia al recargar.
+ * El mensaje que se lee en un premio: el que eligió el admin o, si no eligió,
+ * uno al azar entre los no ocultos. Los id son aleatorios, así que el menor es
+ * un sorteo que no cambia al recargar.
  */
 export function drawnMessage(
   messages: WinnerMessage[],
   awardId: number
 ): WinnerMessage | undefined {
-  return messages
-    .filter((m) => m.award_id === awardId && !m.hidden)
-    .reduce<WinnerMessage | undefined>((min, m) => (min && min.id < m.id ? min : m), undefined);
+  const visible = messages.filter((m) => m.award_id === awardId && !m.hidden);
+  return (
+    visible.find((m) => m.chosen) ??
+    visible.reduce<WinnerMessage | undefined>(
+      (min, m) => (min && min.id < m.id ? min : m),
+      undefined
+    )
+  );
 }
