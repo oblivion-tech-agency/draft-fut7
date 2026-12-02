@@ -38,6 +38,8 @@ export interface WinnerMessage {
   member_name: string;
   body: string;
   hidden: boolean;
+  /** Elegido por el admin para leerse en la ceremonia. */
+  chosen: boolean;
 }
 
 export interface PodiumRow {

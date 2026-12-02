@@ -115,11 +115,17 @@ export async function POST(req: NextRequest) {
     case 'deleteAward':
       ({ error } = await db.from('awards').delete().eq('id', Number(body.id)));
       break;
-    case 'hideMessage':
+    case 'hideMessage': {
+      const hidden = body.hidden === true;
+      // Un mensaje oculto deja de ser el elegido.
       ({ error } = await db
         .from('award_messages')
-        .update({ hidden: body.hidden === true })
+        .update(hidden ? { hidden, chosen: false } : { hidden })
         .eq('id', String(body.id)));
+      break;
+    }
+    case 'chooseMessage':
+      ({ error } = await db.rpc('award_choose_message', { p_id: String(body.id) }));
       break;
     case 'setStatus':
       ({ error } = await db.rpc('award_set_status', { p_status: String(body.status) }));

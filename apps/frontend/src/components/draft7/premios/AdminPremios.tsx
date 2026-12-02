@@ -251,15 +251,10 @@ const Messages: React.FC<{
     }
   };
 
-  const toggle = async (m: WinnerMessage) => {
+  const post = async (body: Record<string, unknown>) => {
     try {
-      await adminFetch(ENDPOINT, password, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'hideMessage', id: m.id, hidden: !m.hidden }),
-      });
-      setMessages(
-        (prev) => prev?.map((x) => (x.id === m.id ? { ...x, hidden: !m.hidden } : x)) ?? null
-      );
+      await adminFetch(ENDPOINT, password, { method: 'POST', body: JSON.stringify(body) });
+      await open();
     } catch (err) {
       onError((err as Error).message);
     }
@@ -271,8 +266,8 @@ const Messages: React.FC<{
         <div>
           <h2 className="font-black text-lg">Mensajes a los ganadores</h2>
           <p className="text-sm text-slate-400">
-            Se lee uno por premio, al azar. Si ocultás el sorteado, se elige otro. Ojo: muestra
-            quién ganó.
+            Se lee uno por premio: el que elijas con “Leer este” o, si no elegís, uno al azar. Ojo:
+            muestra quién ganó.
           </p>
         </div>
         <button onClick={messages ? () => setMessages(null) : open} className={secondary}>
@@ -290,12 +285,25 @@ const Messages: React.FC<{
               <span className="block text-xs text-slate-400">
                 {awards.find((a) => a.id === m.award_id)?.title} · {m.member_name}
                 {drawnMessage(messages, m.award_id)?.id === m.id && (
-                  <span className="ml-2 font-bold text-primary">Se lee este</span>
+                  <span className="ml-2 font-bold text-primary">
+                    Se lee este {m.chosen ? '(elegido)' : '(al azar)'}
+                  </span>
                 )}
               </span>
               <span className="block break-words">“{m.body}”</span>
             </span>
-            <button onClick={() => toggle(m)} className={secondary}>
+            {!m.chosen && drawnMessage(messages, m.award_id)?.id !== m.id && !m.hidden && (
+              <button
+                onClick={() => post({ action: 'chooseMessage', id: m.id })}
+                className={secondary}
+              >
+                Leer este
+              </button>
+            )}
+            <button
+              onClick={() => post({ action: 'hideMessage', id: m.id, hidden: !m.hidden })}
+              className={secondary}
+            >
               {m.hidden ? 'Mostrar' : 'Ocultar'}
             </button>
           </li>
