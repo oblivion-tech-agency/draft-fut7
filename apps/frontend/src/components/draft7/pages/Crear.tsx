@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import { UserPlus, Dices, Copy, Check, Trophy, ExternalLink } from 'lucide-react';
 import { motion } from 'motion/react';
 import { supabase } from '@/lib/supabase';
-import { Player, DraftState } from '@/types/draft7';
+import { Player, DraftState, PickMode } from '@/types/draft7';
+import { PICK_MODES } from '@/lib/draft7/pick';
+import { cn } from '@/lib/utils';
 
 type Step = 'players' | 'captains' | 'success';
 
@@ -38,6 +40,7 @@ export const Crear: React.FC = () => {
   const [players, setPlayers] = useState<Player[]>([]);
   const [selectedCapA, setSelectedCapA] = useState<string | null>(null);
   const [selectedCapB, setSelectedCapB] = useState<string | null>(null);
+  const [pickMode, setPickMode] = useState<PickMode>('1-2-2');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdRoom, setCreatedRoom] = useState<CreatedRoom | null>(null);
@@ -85,6 +88,7 @@ export const Crear: React.FC = () => {
       captainB: { ...capB, pickedBy: 'B', pickOrder: 0 },
       currentTurn: 'A',
       turnPhase: 1,
+      pickMode,
       isComplete: false,
     };
 
@@ -370,6 +374,31 @@ export const Crear: React.FC = () => {
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p className="text-slate-900 dark:text-white text-base font-semibold">
+            Orden de los picks
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {PICK_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPickMode(m.id)}
+                aria-pressed={pickMode === m.id}
+                className={cn(
+                  'text-left rounded-2xl border-2 p-4 transition-all',
+                  pickMode === m.id
+                    ? 'border-primary bg-primary/10'
+                    : 'border-slate-200 dark:border-white/10 hover:border-primary/40'
+                )}
+              >
+                <p className="text-xl font-black text-slate-900 dark:text-white">{m.label}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{m.description}</p>
+              </button>
+            ))}
           </div>
         </div>
 

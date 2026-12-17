@@ -13,12 +13,16 @@ export interface TeamLineup {
   slots: (string | null)[]; // id del jugador en cada posición (ver lib/draft7/formations)
 }
 
+/** Orden de los picks: '1-2-2', uno y uno, o 1-2-1-1-1 (un solo doble pick de B). */
+export type PickMode = '1-2-2' | '1-1' | '1-2-1';
+
 export interface DraftState {
   players: Player[];
   captainA: Player | null;
   captainB: Player | null;
   currentTurn: 'A' | 'B';
   turnPhase: number;
+  pickMode?: PickMode; // sin valor = '1-2-2' (salas viejas)
   isComplete: boolean;
   lineups?: Partial<Record<'A' | 'B', TeamLineup>>;
   rev?: number; // sube con cada escritura; evita que dos clientes se pisen
