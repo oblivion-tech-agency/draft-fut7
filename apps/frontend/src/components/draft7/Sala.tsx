@@ -30,6 +30,8 @@ import {
   teamPlayers,
   totalPicks,
   upcomingTurns,
+  pickModeOf,
+  pickModeLabel,
 } from '@/lib/draft7/pick';
 import { AvatarMap, avatarFor, useAvatars } from '@/lib/draft7/avatars';
 import {
@@ -329,7 +331,8 @@ const TurnBanner: React.FC<{
                 : `Esperando a ${captain?.name}…`}
           </p>
           <p className={cn('text-xs', isMyTurn ? 'text-background-dark/70' : 'text-slate-400')}>
-            Pick {Math.min(made + 1, total)} de {total} · Equipo {turn}
+            Pick {Math.min(made + 1, total)} de {total} · Equipo {turn} · Orden{' '}
+            {pickModeLabel(pickModeOf(state))}
           </p>
         </div>
       </div>
